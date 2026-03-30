@@ -32,8 +32,8 @@ class P2PEditor {
       })
     })
 
-    this.editor.on('editor.cursor.updated', (cursor) => {
-      this.broadcastCursorUpdate(cursor)
+    this.editor.on('editor.cursor.updated', (presence) => {
+      this.broadcastCursorUpdate(presence)
     })
 
     this.reactiveSwarm.on('ready', (key, myKey) => {
@@ -51,9 +51,10 @@ class P2PEditor {
           }
 
           if (message.type === 'CURSOR_UPDATED') {
-            this.editor.updateRemoteCursor(
+            this.editor.updateRemotePresence(
               peer.id,
               message.cursor,
+              message.selectionRange,
               message.displayName
             )
             return
@@ -160,20 +161,21 @@ class P2PEditor {
     return currentUser ? currentUser.displayName : 'Anonymous'
   }
 
-  broadcastCursorUpdate(cursor) {
+  broadcastCursorUpdate(presence) {
     this.reactiveSwarm.peers.forEach((peer) => {
-      this.sendCursorUpdate(peer, cursor)
+      this.sendCursorUpdate(peer, presence)
     })
   }
 
-  sendCursorUpdate(peer, cursor = this.editor.getCursor()) {
+  sendCursorUpdate(peer, presence = this.editor.getPresence()) {
     if (!this.store) {
       return
     }
 
     peer.send({
       type: 'CURSOR_UPDATED',
-      cursor,
+      cursor: presence.cursor,
+      selectionRange: presence.selectionRange,
       displayName: this.currentUserDisplayName(this.store.getState())
     })
   }

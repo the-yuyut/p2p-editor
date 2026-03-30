@@ -9,31 +9,61 @@ import sessionIdFromUrl from './session-id-from-url'
 import Editor from './editor'
 import {initializeSession, selectEditorLanguage, updateAvailableSessions, userConnected, userDisconnected} from './actions'
 import notifyPeers from "./middlewares/notifyPeers";
+import syncSharedMetadata from './middlewares/syncSharedMetadata'
 import ReactiveSwarm from "./reactive-swarm";
 import SessionRegistry from './session-registry'
+import CollaborativeDocument from './collaborative-document'
+import { createSessionId } from './random-id'
 import './main.css';
 
 class P2PEditor {
 
   constructor() {
-    this.sessionId = sessionIdFromUrl(window.location.toString())
-    this.isFollower = this.sessionId != null
+    const existingSessionId = sessionIdFromUrl(window.location.toString())
+
+    this.sessionId = existingSessionId || createSessionId()
+    this.isFollower = existingSessionId != null
+    this.sharedDocument = new CollaborativeDocument(this.sessionId)
     this.reactiveSwarm = new ReactiveSwarm(this.sessionId)
     this.sessionRegistry = null
-    this.editor = new Editor(this.isFollower)
+    this.editor = new Editor()
     this.store = null
 
-    this.editor.on('editor.updated', (delta) => {
+    this.sharedDocument.connectEditor(this.editor)
+
+    this.editor.on('editor.cursor.updated', (presence) => {
+      this.broadcastCursorUpdate(presence)
+    })
+
+    this.sharedDocument.on('document.updated', (update) => {
+      if (!this.sharedDocument.isReady) {
+        return
+      }
+
       this.reactiveSwarm.peers.forEach((peer) => {
         peer.send({
-          type: 'EDITOR_UPDATED',
-          delta
+          type: 'DOCUMENT_SYNC',
+          update
         })
       })
     })
 
-    this.editor.on('editor.cursor.updated', (presence) => {
-      this.broadcastCursorUpdate(presence)
+    this.sharedDocument.on('language.changed', (languageId) => {
+      if (!this.store || this.store.getState().editorLanguageId === languageId) {
+        return
+      }
+
+      this.store.dispatch(selectEditorLanguage(languageId))
+    })
+
+    this.sharedDocument.on('ready', () => {
+      if (this.store && this.store.getState().editorLanguageId !== this.sharedDocument.getLanguageId()) {
+        this.store.dispatch(selectEditorLanguage(this.sharedDocument.getLanguageId()))
+      }
+
+      this.reactiveSwarm.peers.forEach((peer) => {
+        this.sendDocumentSync(peer)
+      })
     })
 
     this.reactiveSwarm.on('ready', (key, myKey) => {
@@ -43,13 +73,6 @@ class P2PEditor {
       this.reactiveSwarm.on('peer_connected', (peer) => {
         this.store.dispatch(userConnected(peer.id))
         peer.subscribe((message) => {
-          if (message.type === 'EDITOR_UPDATED') {
-            if (this.isFollower) {
-              this.editor.applyDelta(message.delta)
-            }
-            return
-          }
-
           if (message.type === 'CURSOR_UPDATED') {
             this.editor.updateRemotePresence(
               peer.id,
@@ -60,11 +83,8 @@ class P2PEditor {
             return
           }
 
-          if (message.type === 'SESSION_STATE') {
-            if (this.isFollower) {
-              this.editor.setValue(message.content)
-              this.store.dispatch(selectEditorLanguage(message.languageId))
-            }
+          if (message.type === 'DOCUMENT_SYNC') {
+            this.sharedDocument.applySerializedUpdate(message.update)
             return
           }
 
@@ -75,12 +95,7 @@ class P2PEditor {
           this.store.dispatch(message)
         })
 
-        peer.send({
-          type: 'SESSION_STATE',
-          content: this.editor.getValue(),
-          languageId: this.store.getState().editorLanguageId
-        })
-
+        this.sendDocumentSync(peer)
         this.sendDisplayNameUpdate(peer)
         this.sendCursorUpdate(peer)
       })
@@ -104,16 +119,22 @@ class P2PEditor {
       rootReducer,
       {users: []},
       composeWithDevTools(
-        applyMiddleware(notifyPeers(
-          this.reactiveSwarm.peers,
-          this.reactiveSwarm.myLog.key.toString('hex'),
-          this.isFollower
-        ))
+        applyMiddleware(
+          notifyPeers(
+            this.reactiveSwarm.peers,
+            myKey
+          ),
+          syncSharedMetadata(this.sharedDocument)
+        )
       )
     )
 
     this.store.dispatch(initializeSession(myKey, key, this.isFollower))
     this.store.dispatch(userConnected(myKey))
+
+    if (this.store.getState().editorLanguageId !== this.sharedDocument.getLanguageId()) {
+      this.store.dispatch(selectEditorLanguage(this.sharedDocument.getLanguageId()))
+    }
 
     this.sessionRegistry = new SessionRegistry(this.sessionId)
     this.sessionRegistry.on('updated', (sessions) => {
@@ -189,6 +210,17 @@ class P2PEditor {
       type: 'SET_DISPLAY_NAME',
       userId: this.store.getState().userId,
       displayName: this.currentUserDisplayName(this.store.getState())
+    })
+  }
+
+  sendDocumentSync(peer) {
+    if (!this.sharedDocument.isReady) {
+      return
+    }
+
+    peer.send({
+      type: 'DOCUMENT_SYNC',
+      update: this.sharedDocument.encodeStateAsUpdate()
     })
   }
 }

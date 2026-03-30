@@ -14,6 +14,22 @@ module.exports = {
   module: {
     rules: [
       {
+        test: /\.(js|mjs|cjs)$/,
+        include: [
+          path.resolve(__dirname, 'node_modules/yjs'),
+          path.resolve(__dirname, 'node_modules/y-indexeddb'),
+          path.resolve(__dirname, 'node_modules/lib0')
+        ],
+        use: [
+          {
+            loader: 'babel-loader',
+            options: {
+              presets: ['@babel/preset-env']
+            }
+          }
+        ]
+      },
+      {
         test: /\.(js|jsx)$/,
         exclude: /node_modules/,
         use: [
@@ -49,7 +65,10 @@ module.exports = {
     ]
   },
   resolve: {
-    extensions: ['*', '.js', '.jsx']
+    extensions: ['*', '.js', '.jsx'],
+    alias: {
+      yjs$: path.resolve(__dirname, 'node_modules/yjs/dist/yjs.cjs')
+    }
   },
   plugins: [
     new Dotenv(),

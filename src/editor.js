@@ -127,7 +127,7 @@ class RemoteCursorMarker {
 
 class Editor extends EventEmitter {
 
-  constructor(readonly) {
+  constructor() {
     super()
     this.applyingRemoteChange = false
     this.remoteCursorColorIndex = 0
@@ -138,7 +138,7 @@ class Editor extends EventEmitter {
     this.aceEditor = ace.edit("editor")
     this.aceEditor.setTheme("ace/theme/monokai")
     this.aceEditor.session.setMode("ace/mode/javascript")
-    this.aceEditor.setReadOnly(readonly)
+    this.aceEditor.setReadOnly(false)
 
     this.aceEditor.on('change', (delta) => {
       if (!this.applyingRemoteChange) {
@@ -159,6 +159,16 @@ class Editor extends EventEmitter {
     this.applyingRemoteChange = true
     this.aceEditor.getSession().getDocument().applyDeltas([delta])
     this.aceEditor.gotoLine(delta.end.row + 1, delta.end.column, true)
+    this.applyingRemoteChange = false
+  }
+
+  applyDeltas(deltas) {
+    if (!deltas.length) {
+      return
+    }
+
+    this.applyingRemoteChange = true
+    this.aceEditor.getSession().getDocument().applyDeltas(deltas)
     this.applyingRemoteChange = false
   }
 

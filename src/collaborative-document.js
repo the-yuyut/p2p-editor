@@ -2,7 +2,7 @@ import { EventEmitter } from 'events'
 import * as Y from 'yjs'
 import { IndexeddbPersistence } from 'y-indexeddb'
 
-const DEFAULT_LANGUAGE_ID = 'javascript'
+const DEFAULT_LANGUAGE_ID = 'markdown'
 const DOCUMENT_STORAGE_PREFIX = 'p2p-editor'
 
 export function positionToIndex(content, position) {

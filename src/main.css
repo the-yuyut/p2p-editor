@@ -29,15 +29,17 @@
 .remote-cursor::before {
   content: var(--remote-cursor-label, "Anonymous");
   position: absolute;
-  top: -20px;
+  top: -24px;
   left: 0;
   border-radius: 3px;
   color: #111;
   background: inherit;
   font-family: 'Roboto Mono', monospace;
   font-size: 11px;
+  font-weight: 700;
   line-height: 1;
-  padding: 3px 6px;
+  padding: 4px 6px;
+  box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.2);
   white-space: nowrap;
 }
 
@@ -216,6 +218,42 @@
   overflow-y: auto;
   max-height: calc(100vh - 46px);
   font-size: 14px;
+}
+
+.user-list-item {
+  align-items: center;
+  border-bottom: 1px solid hsla(75, 9%, 40%, 1);
+  display: flex;
+  gap: 10px;
+  list-style: none;
+  padding: 12px 10px;
+}
+
+.user-list-item__color {
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 50%;
+  display: inline-block;
+  flex: 0 0 auto;
+  height: 12px;
+  width: 12px;
+}
+
+.user-list-item__details {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.user-list-item__name {
+  color: hsla(70, 3%, 88%, 1);
+  word-break: break-word;
+}
+
+.user-list-item__meta {
+  color: hsla(70, 3%, 65%, 1);
+  font-size: 12px;
+  margin-top: 4px;
 }
 
 .user-list-item {

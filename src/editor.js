@@ -1,17 +1,12 @@
 import { EventEmitter } from 'events'
 import ace from 'ace-builds'
 import 'ace-builds/webpack-resolver'
+import {
+  cursorColorForPeerId,
+  cursorLabelForPeer
+} from './cursor-identity'
 
 const AceRange = ace.require('ace/range').Range
-
-const CURSOR_COLORS = [
-  '#ff005c',
-  '#00c2ff',
-  '#f7b801',
-  '#7bd389',
-  '#ff8c42',
-  '#b388ff'
-]
 
 function escapeCssContent(text) {
   return `"${text
@@ -130,14 +125,13 @@ class Editor extends EventEmitter {
   constructor() {
     super()
     this.applyingRemoteChange = false
-    this.remoteCursorColorIndex = 0
     this.remoteSelectionClassIndex = 0
     this.remoteCursors = new Map()
     this.pendingCursorBroadcast = null
 
     this.aceEditor = ace.edit("editor")
     this.aceEditor.setTheme("ace/theme/monokai")
-    this.aceEditor.session.setMode("ace/mode/javascript")
+    this.aceEditor.session.setMode("ace/mode/markdown")
     this.aceEditor.setReadOnly(false)
 
     this.aceEditor.on('change', (delta) => {
@@ -208,7 +202,7 @@ class Editor extends EventEmitter {
     }
 
     const marker = this.ensureRemoteCursor(peerId)
-    marker.updatePresence(cursor, selectionRange, displayName)
+    marker.updatePresence(cursor, selectionRange, cursorLabelForPeer(displayName, peerId))
     this.aceEditor.renderer.updateBackMarkers()
     this.aceEditor.renderer.updateFrontMarkers()
   }
@@ -220,7 +214,7 @@ class Editor extends EventEmitter {
       return
     }
 
-    marker.updateLabel(displayName)
+    marker.updateLabel(cursorLabelForPeer(displayName, peerId))
     this.aceEditor.renderer.updateFrontMarkers()
   }
 
@@ -255,7 +249,7 @@ class Editor extends EventEmitter {
       return existingMarker
     }
 
-    const color = this.nextRemoteCursorColor()
+    const color = cursorColorForPeerId(peerId)
     const selectionClassName = `remote-selection--${this.remoteSelectionClassIndex}`
     this.remoteSelectionClassIndex += 1
 
@@ -270,13 +264,6 @@ class Editor extends EventEmitter {
     this.remoteCursors.set(peerId, marker)
 
     return marker
-  }
-
-  nextRemoteCursorColor() {
-    const color = CURSOR_COLORS[this.remoteCursorColorIndex % CURSOR_COLORS.length]
-    this.remoteCursorColorIndex += 1
-
-    return color
   }
 
   ensureRemoteSelectionStyle(className, color) {

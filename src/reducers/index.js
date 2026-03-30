@@ -8,7 +8,7 @@ export default (state = {}, action) => {
         sessionId: action.sessionId,
         isSessionStarted: false,
         isFollower: action.isFollower,
-        editorLanguageId: 'javascript'
+        editorLanguageId: 'markdown'
       }
 
     case 'START_SESSION':

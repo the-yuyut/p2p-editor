@@ -42,6 +42,7 @@ class AppComponent extends Component {
         </MenuComponent>
         <UserListComponent
           users={this.props.users}
+          currentUserId={this.props.userId}
           active={userPanelActive}
           onCloseClicked={() => {this.closeUserPanel()}}
         />

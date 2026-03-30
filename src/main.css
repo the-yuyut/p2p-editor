@@ -16,6 +16,27 @@
     left: 0;
 }
 
+.remote-cursor {
+  position: absolute;
+  width: 2px;
+  z-index: 6;
+}
+
+.remote-cursor::before {
+  content: var(--remote-cursor-label, "Anonymous");
+  position: absolute;
+  top: -20px;
+  left: 0;
+  border-radius: 3px;
+  color: #111;
+  background: inherit;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 6px;
+  white-space: nowrap;
+}
+
 .page {
     position: fixed;
     top: 0;
@@ -47,6 +68,55 @@
   flex-direction: column;
   font-family: 'Roboto Mono', monospace;
   padding: 15px
+}
+
+.available-sessions {
+  font-family: 'Roboto Mono', monospace;
+  margin-top: 30px;
+  max-width: 720px;
+  padding: 0 15px 30px;
+  text-align: left;
+  width: 100%;
+}
+
+.available-sessions__title {
+  font-size: 18px;
+  margin: 0 0 15px;
+}
+
+.available-sessions__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.available-sessions__item + .available-sessions__item {
+  margin-top: 10px;
+}
+
+.available-sessions__link {
+  border: 1px solid #444;
+  color: #fff;
+  display: block;
+  padding: 12px 14px;
+  text-decoration: none;
+}
+
+.available-sessions__link:hover {
+  border-color: #ff005c;
+}
+
+.available-sessions__name {
+  display: block;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+.available-sessions__id {
+  color: #aaa;
+  display: block;
+  font-size: 12px;
+  word-break: break-all;
 }
 
 .join-session__description {

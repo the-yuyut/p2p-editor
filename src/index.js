@@ -7,9 +7,10 @@ import rootReducer from './reducers'
 import AppComponent from './components/AppComponent'
 import sessionIdFromUrl from './session-id-from-url'
 import Editor from './editor'
-import {initializeSession, userConnected, userDisconnected} from './actions'
+import {initializeSession, selectEditorLanguage, updateAvailableSessions, userConnected, userDisconnected} from './actions'
 import notifyPeers from "./middlewares/notifyPeers";
 import ReactiveSwarm from "./reactive-swarm";
+import SessionRegistry from './session-registry'
 import './main.css';
 
 class P2PEditor {
@@ -18,11 +19,21 @@ class P2PEditor {
     this.sessionId = sessionIdFromUrl(window.location.toString())
     this.isFollower = this.sessionId != null
     this.reactiveSwarm = new ReactiveSwarm(this.sessionId)
+    this.sessionRegistry = null
     this.editor = new Editor(this.isFollower)
     this.store = null
 
     this.editor.on('editor.updated', (delta) => {
-      this.reactiveSwarm.changeLog.append(delta)
+      this.reactiveSwarm.peers.forEach((peer) => {
+        peer.send({
+          type: 'EDITOR_UPDATED',
+          delta
+        })
+      })
+    })
+
+    this.editor.on('editor.cursor.updated', (cursor) => {
+      this.broadcastCursorUpdate(cursor)
     })
 
     this.reactiveSwarm.on('ready', (key, myKey) => {
@@ -31,20 +42,53 @@ class P2PEditor {
 
       this.reactiveSwarm.on('peer_connected', (peer) => {
         this.store.dispatch(userConnected(peer.id))
-        peer.subscribe((action) => {
-          this.store.dispatch(action)
+        peer.subscribe((message) => {
+          if (message.type === 'EDITOR_UPDATED') {
+            if (this.isFollower) {
+              this.editor.applyDelta(message.delta)
+            }
+            return
+          }
+
+          if (message.type === 'CURSOR_UPDATED') {
+            this.editor.updateRemoteCursor(
+              peer.id,
+              message.cursor,
+              message.displayName
+            )
+            return
+          }
+
+          if (message.type === 'SESSION_STATE') {
+            if (this.isFollower) {
+              this.editor.setValue(message.content)
+              this.store.dispatch(selectEditorLanguage(message.languageId))
+            }
+            return
+          }
+
+          if (message.type === 'SET_DISPLAY_NAME') {
+            this.editor.updateRemoteCursorLabel(peer.id, message.displayName)
+          }
+
+          this.store.dispatch(message)
         })
+
+        peer.send({
+          type: 'SESSION_STATE',
+          content: this.editor.getValue(),
+          languageId: this.store.getState().editorLanguageId
+        })
+
+        this.sendDisplayNameUpdate(peer)
+        this.sendCursorUpdate(peer)
       })
 
       this.reactiveSwarm.on('peer_disconnected', (peer, peerId) => {
+        this.editor.removeRemoteCursor(peerId)
         this.store.dispatch(userDisconnected(peerId));
       })
 
-      this.reactiveSwarm.changeLog.on('change_log.changes_applied', (data) => {
-        if (this.isFollower) {
-          this.editor.applyDelta(data)
-        }
-      })
     })
   }
 
@@ -59,12 +103,27 @@ class P2PEditor {
       rootReducer,
       {users: []},
       composeWithDevTools(
-        applyMiddleware(notifyPeers(this.reactiveSwarm.myLog))
+        applyMiddleware(notifyPeers(
+          this.reactiveSwarm.peers,
+          this.reactiveSwarm.myLog.key.toString('hex'),
+          this.isFollower
+        ))
       )
     )
 
     this.store.dispatch(initializeSession(myKey, key, this.isFollower))
     this.store.dispatch(userConnected(myKey))
+
+    this.sessionRegistry = new SessionRegistry(this.sessionId)
+    this.sessionRegistry.on('updated', (sessions) => {
+      this.store.dispatch(updateAvailableSessions(sessions))
+    })
+
+    this.store.subscribe(() => {
+      this.syncSessionRegistry()
+    })
+
+    this.syncSessionRegistry()
 
     ReactDOM.render(
       <Provider store={this.store}>
@@ -76,6 +135,59 @@ class P2PEditor {
 
   addSessionIdToUrl() {
     window.history.pushState(null, null, this.sessionId)
+  }
+
+  syncSessionRegistry() {
+    if (!this.sessionRegistry || !this.store) {
+      return
+    }
+
+    const state = this.store.getState()
+
+    if (state.isFollower || !state.isSessionStarted) {
+      this.sessionRegistry.stopBroadcasting()
+      return
+    }
+
+    this.sessionRegistry.startBroadcasting(() => ({
+      displayName: this.currentUserDisplayName(state),
+      sessionId: this.sessionId
+    }))
+  }
+
+  currentUserDisplayName(state) {
+    const currentUser = state.users.find((user) => user.id === state.userId)
+    return currentUser ? currentUser.displayName : 'Anonymous'
+  }
+
+  broadcastCursorUpdate(cursor) {
+    this.reactiveSwarm.peers.forEach((peer) => {
+      this.sendCursorUpdate(peer, cursor)
+    })
+  }
+
+  sendCursorUpdate(peer, cursor = this.editor.getCursor()) {
+    if (!this.store) {
+      return
+    }
+
+    peer.send({
+      type: 'CURSOR_UPDATED',
+      cursor,
+      displayName: this.currentUserDisplayName(this.store.getState())
+    })
+  }
+
+  sendDisplayNameUpdate(peer) {
+    if (!this.store) {
+      return
+    }
+
+    peer.send({
+      type: 'SET_DISPLAY_NAME',
+      userId: this.store.getState().userId,
+      displayName: this.currentUserDisplayName(this.store.getState())
+    })
   }
 }
 

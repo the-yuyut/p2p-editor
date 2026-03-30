@@ -20,13 +20,14 @@ class AppComponent extends Component {
   }
 
   render() {
-    const {sessionId, isFollower, isSessionStarted} = this.props
+    const {availableSessions, sessionId, isFollower, isSessionStarted} = this.props
     const {userPanelActive} = this.state
 
     return (
       <div>
         {!isSessionStarted &&
         <HomePageComponent
+          availableSessions={availableSessions}
           userId={this.props.userId}
           sessionId={sessionId}
           isFollower={isFollower}
@@ -69,6 +70,10 @@ class AppComponent extends Component {
 }
 
 AppComponent.propTypes = {
+  availableSessions: PropTypes.arrayOf(PropTypes.shape({
+    displayName: PropTypes.string,
+    sessionId: PropTypes.string
+  })),
   userId: PropTypes.string,
   users: PropTypes.arrayOf(PropTypes.shape({
     id: PropTypes.string,
@@ -82,6 +87,7 @@ AppComponent.propTypes = {
 
 const mapStateToProps = (state) => {
   return {
+    availableSessions: state.availableSessions,
     userId: state.userId,
     sessionId: state.sessionId,
     isSessionStarted: state.isSessionStarted,

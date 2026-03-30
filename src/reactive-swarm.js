@@ -22,18 +22,9 @@ class ReactiveSwarm extends EventEmitter {
         this.session = new Session(key, myKey)
 
         this.session.on('session.new_peer_appeared', (peer, peerId) => {
-
-          let remoteLog = hypercore(ram, peerId, {valueEncoding: 'json'})
-          remoteLog.on('ready', () => {
-            let stream = this.changeLog.replicate(peer, {live: true, encrypt: false})
-            this.myLog.replicate({stream: stream, live: true, encrypt: false})
-            remoteLog.replicate({stream: stream, live: true, encrypt: false})
-            peer.pipe(stream).pipe(peer)
-
-            const user = new Peer(peerId, remoteLog)
-            this.peers.add(user)
-            this.emit('peer_connected', user)
-          })
+          const user = new Peer(peerId, peer)
+          this.peers.add(user)
+          this.emit('peer_connected', user)
         })
 
         this.session.on('session.peer_disconnected', (peer, peerId) => {

@@ -11,8 +11,17 @@ class PeerSet extends EventEmitter {
         this.peers.add(peer)
     }
 
-    remove(peer) {
-        this.peers.delete(peer)
+    remove(peerOrId) {
+        if (typeof peerOrId !== 'string') {
+            this.peers.delete(peerOrId)
+            return
+        }
+
+        this.peers.forEach((peer) => {
+            if (peer.id === peerOrId) {
+                this.peers.delete(peer)
+            }
+        })
     }
 
     forEach(callback) {

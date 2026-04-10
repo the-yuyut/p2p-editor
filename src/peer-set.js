@@ -4,28 +4,34 @@ class PeerSet extends EventEmitter {
 
     constructor() {
         super()
-        this.peers = new Set()
+        this.peers = new Map()
     }
 
     add(peer) {
-        this.peers.add(peer)
+        this.peers.set(peer.id, peer)
     }
 
-    remove(peerOrId) {
-        if (typeof peerOrId !== 'string') {
-            this.peers.delete(peerOrId)
+    remove(peerOrId, connection) {
+        const peerId = typeof peerOrId === 'string' ? peerOrId : peerOrId.id
+        const currentPeer = this.peers.get(peerId)
+
+        if (!currentPeer) {
             return
         }
 
-        this.peers.forEach((peer) => {
-            if (peer.id === peerOrId) {
-                this.peers.delete(peer)
-            }
-        })
+        if (connection && currentPeer.connection !== connection) {
+            return
+        }
+
+        this.peers.delete(peerId)
+    }
+
+    get length() {
+        return this.peers.size
     }
 
     forEach(callback) {
-        this.peers.forEach(callback)
+        this.peers.forEach((peer) => callback(peer))
     }
 }
 

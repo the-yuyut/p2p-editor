@@ -1,3 +1,5 @@
+import debugLog from './debug-log'
+
 class Peer {
     constructor(id, connection) {
         this.id = id
@@ -11,7 +13,15 @@ class Peer {
 
         this.connection.on('data', (data) => {
             const serializedData = typeof data === 'string' ? data : new TextDecoder().decode(data)
-            fn(JSON.parse(serializedData))
+            const message = JSON.parse(serializedData)
+
+            debugLog('peer:message:received', {
+                remotePeerId: this.id,
+                messageType: message.type,
+                bytes: serializedData.length
+            })
+
+            fn(message)
         })
     }
 
@@ -20,7 +30,15 @@ class Peer {
             return
         }
 
-        this.connection.send(JSON.stringify(data))
+        const serializedData = JSON.stringify(data)
+
+        debugLog('peer:message:send', {
+            remotePeerId: this.id,
+            messageType: data.type,
+            bytes: serializedData.length
+        })
+
+        this.connection.send(serializedData)
     }
 }
 

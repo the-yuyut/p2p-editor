@@ -1,6 +1,7 @@
 import { EventEmitter } from 'events'
 import * as Y from 'yjs'
 import { IndexeddbPersistence } from 'y-indexeddb'
+import debugLog from './debug-log'
 
 const DEFAULT_LANGUAGE_ID = 'markdown'
 const DOCUMENT_STORAGE_PREFIX = 'p2p-editor'
@@ -107,6 +108,7 @@ function aceDeltasFromYDelta(delta, initialContent) {
 class CollaborativeDocument extends EventEmitter {
   constructor(sessionId) {
     super()
+    this.sessionId = sessionId
     this.editor = null
     this.editorOrigin = { name: 'editor' }
     this.metadataOrigin = { name: 'metadata' }
@@ -117,6 +119,11 @@ class CollaborativeDocument extends EventEmitter {
     this.isReady = false
 
     this.doc.on('update', (update, origin) => {
+      debugLog('document:update', {
+        sessionId: this.sessionId,
+        origin: origin && origin.name ? origin.name : 'remote',
+        bytes: update.length
+      })
       this.emit('document.updated', uint8ArrayToBase64(update), origin)
     })
 
@@ -131,6 +138,9 @@ class CollaborativeDocument extends EventEmitter {
     this.ensureDefaultLanguage()
 
     if (typeof indexedDB === 'undefined') {
+      debugLog('document:indexeddb:unsupported', {
+        sessionId: this.sessionId
+      })
       this.markAsReady()
       return
     }
@@ -141,6 +151,9 @@ class CollaborativeDocument extends EventEmitter {
     )
 
     this.persistence.once('synced', () => {
+      debugLog('document:indexeddb:synced', {
+        sessionId: this.sessionId
+      })
       this.markAsReady()
     })
   }
@@ -168,6 +181,10 @@ class CollaborativeDocument extends EventEmitter {
     }
 
     this.isReady = true
+    debugLog('document:ready', {
+      sessionId: this.sessionId,
+      languageId: this.getLanguageId()
+    })
     this.emit('ready')
     this.emit('language.changed', this.getLanguageId())
   }
@@ -219,11 +236,22 @@ class CollaborativeDocument extends EventEmitter {
   }
 
   applySerializedUpdate(update) {
+    debugLog('document:update:apply', {
+      sessionId: this.sessionId,
+      bytesBase64: update.length
+    })
     Y.applyUpdate(this.doc, base64ToUint8Array(update), this)
   }
 
   encodeStateAsUpdate() {
-    return uint8ArrayToBase64(Y.encodeStateAsUpdate(this.doc))
+    const update = Y.encodeStateAsUpdate(this.doc)
+
+    debugLog('document:update:encode-state', {
+      sessionId: this.sessionId,
+      bytes: update.length
+    })
+
+    return uint8ArrayToBase64(update)
   }
 
   setLanguageId(languageId) {

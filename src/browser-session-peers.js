@@ -1,4 +1,5 @@
 import { EventEmitter } from 'events'
+import debugLog from './debug-log'
 
 class LocalPeerConnection extends EventEmitter {
   constructor(channel, localPeerId, remotePeerId) {
@@ -50,11 +51,21 @@ class BrowserSessionPeers extends EventEmitter {
     this.beforeUnloadHandler = null
 
     if (typeof BroadcastChannel === 'undefined') {
+      debugLog('browser-peers:unsupported', {
+        sessionId: this.sessionId,
+        peerId: this.peerId
+      })
       return
     }
 
     this.channel = new BroadcastChannel(`p2p-editor:${this.sessionId}`)
     this.channel.onmessage = (event) => this.onMessage(event.data)
+
+    debugLog('browser-peers:init', {
+      sessionId: this.sessionId,
+      peerId: this.peerId,
+      channel: `p2p-editor:${this.sessionId}`
+    })
 
     if (typeof window !== 'undefined') {
       this.beforeUnloadHandler = () => this.broadcastPresence('leave')
@@ -75,12 +86,28 @@ class BrowserSessionPeers extends EventEmitter {
       from: this.peerId,
       to
     })
+
+    debugLog('browser-peers:presence:send', {
+      sessionId: this.sessionId,
+      peerId: this.peerId,
+      action,
+      to
+    })
   }
 
   onMessage(message) {
     if (!message || message.from === this.peerId) {
       return
     }
+
+    debugLog('browser-peers:message:received', {
+      sessionId: this.sessionId,
+      peerId: this.peerId,
+      type: message.type,
+      action: message.action,
+      from: message.from,
+      to: message.to
+    })
 
     if (message.to && message.to !== this.peerId) {
       return
@@ -118,6 +145,12 @@ class BrowserSessionPeers extends EventEmitter {
 
     const peer = new LocalPeerConnection(this.channel, this.peerId, remotePeerId)
     this.peers.set(remotePeerId, peer)
+    debugLog('browser-peers:peer:ensure', {
+      sessionId: this.sessionId,
+      peerId: this.peerId,
+      remotePeerId,
+      peerCount: this.peers.size
+    })
     this.emit('peer', peer, remotePeerId)
 
     return peer
@@ -132,6 +165,12 @@ class BrowserSessionPeers extends EventEmitter {
 
     peer.destroy()
     this.peers.delete(remotePeerId)
+    debugLog('browser-peers:peer:disconnect', {
+      sessionId: this.sessionId,
+      peerId: this.peerId,
+      remotePeerId,
+      peerCount: this.peers.size
+    })
     this.emit('disconnect', peer, remotePeerId)
   }
 

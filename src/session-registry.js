@@ -1,5 +1,7 @@
 import { EventEmitter } from 'events'
 import signalhub from 'signalhub'
+import signalhubUrl from './signalhub-url'
+import debugLog from './debug-log'
 
 const REGISTRY_APP = 'p2p-editor-session-directory'
 const REGISTRY_CHANNEL = 'sessions'
@@ -15,12 +17,33 @@ class SessionRegistry extends EventEmitter {
     this.getSessionData = null
     this.heartbeatInterval = null
     this.pruneInterval = null
+    const hubUrl = signalhubUrl()
+
+    debugLog('session-registry:init', {
+      currentSessionId: this.currentSessionId,
+      signalhubUrl: hubUrl
+    })
 
     this.hub = signalhub(REGISTRY_APP, [
-      process.env.SIGNALHUB_URL
+      hubUrl
     ])
 
+    if (this.hub && this.hub.on) {
+      this.hub.on('error', (error) => {
+        debugLog('session-registry:error', {
+          currentSessionId: this.currentSessionId,
+          message: error.message
+        })
+      })
+    }
+
     this.subscription = this.hub.subscribe(REGISTRY_CHANNEL)
+    this.subscription.on('error', (error) => {
+      debugLog('session-registry:subscribe:error', {
+        currentSessionId: this.currentSessionId,
+        message: error.message
+      })
+    })
     this.subscription.on('data', (message) => this.onSessionAnnounced(message))
 
     this.pruneInterval = setInterval(() => {
@@ -43,6 +66,9 @@ class SessionRegistry extends EventEmitter {
     if (this.heartbeatInterval) {
       clearInterval(this.heartbeatInterval)
       this.heartbeatInterval = null
+      debugLog('session-registry:broadcast:stop', {
+        currentSessionId: this.currentSessionId
+      })
     }
   }
 
@@ -73,9 +99,22 @@ class SessionRegistry extends EventEmitter {
       type: 'SESSION_AVAILABLE',
       updatedAt: Date.now()
     })
+
+    debugLog('session-registry:broadcast', {
+      currentSessionId: this.currentSessionId,
+      sessionId: session.sessionId,
+      displayName: session.displayName
+    })
   }
 
   onSessionAnnounced(message) {
+    debugLog('session-registry:message', {
+      currentSessionId: this.currentSessionId,
+      messageType: message && message.type,
+      sessionId: message && message.sessionId,
+      displayName: message && message.displayName
+    })
+
     if (message.type !== 'SESSION_AVAILABLE') {
       return
     }

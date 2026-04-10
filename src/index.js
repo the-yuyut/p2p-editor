@@ -14,6 +14,7 @@ import ReactiveSwarm from "./reactive-swarm";
 import SessionRegistry from './session-registry'
 import CollaborativeDocument from './collaborative-document'
 import { createSessionId } from './random-id'
+import debugLog from './debug-log'
 import './main.css';
 
 class P2PEditor {
@@ -73,6 +74,14 @@ class P2PEditor {
       this.reactiveSwarm.on('peer_connected', (peer) => {
         this.store.dispatch(userConnected(peer.id))
         peer.subscribe((message) => {
+          if (!this.reactiveSwarm.peers.has(peer.id, peer.connection)) {
+            debugLog('peer:message:ignored-stale', {
+              remotePeerId: peer.id,
+              messageType: message.type
+            })
+            return
+          }
+
           if (message.type === 'CURSOR_UPDATED') {
             this.editor.updateRemotePresence(
               peer.id,

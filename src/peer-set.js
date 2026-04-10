@@ -16,14 +16,30 @@ class PeerSet extends EventEmitter {
         const currentPeer = this.peers.get(peerId)
 
         if (!currentPeer) {
-            return
+            return false
         }
 
         if (connection && currentPeer.connection !== connection) {
-            return
+            return false
         }
 
         this.peers.delete(peerId)
+        return true
+    }
+
+    has(peerOrId, connection) {
+        const peerId = typeof peerOrId === 'string' ? peerOrId : peerOrId.id
+        const currentPeer = this.peers.get(peerId)
+
+        if (!currentPeer) {
+            return false
+        }
+
+        if (connection && currentPeer.connection !== connection) {
+            return false
+        }
+
+        return true
     }
 
     get length() {

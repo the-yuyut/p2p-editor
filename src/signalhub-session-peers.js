@@ -4,6 +4,7 @@ import debugLog from './debug-log'
 
 const ALL_CHANNEL = 'relay-all'
 const PRESENCE_INTERVAL_MS = 5000
+const RELAY_PEER_TTL_MS = PRESENCE_INTERVAL_MS * 3
 
 class SignalhubRelayConnection extends EventEmitter {
   constructor(hub, localPeerId, remotePeerId) {
@@ -65,8 +66,10 @@ class SignalhubSessionPeers extends EventEmitter {
       hubUrl
     ])
     this.peers = new Map()
+    this.peerLastSeenAt = new Map()
     this.subscription = null
     this.presenceInterval = null
+    this.pruneInterval = null
     this.closed = false
 
     debugLog('signalhub-relay:init', {
@@ -91,6 +94,10 @@ class SignalhubSessionPeers extends EventEmitter {
     this.broadcastPresence('join')
     this.presenceInterval = setInterval(() => {
       this.broadcastPresence('join')
+    }, PRESENCE_INTERVAL_MS)
+
+    this.pruneInterval = setInterval(() => {
+      this.pruneExpiredPeers()
     }, PRESENCE_INTERVAL_MS)
   }
 
@@ -147,6 +154,8 @@ class SignalhubSessionPeers extends EventEmitter {
       to: message.to
     })
 
+    this.notePeerSeen(message.from)
+
     if (message.type === 'presence') {
       this.onPresenceMessage(message)
       return
@@ -170,6 +179,28 @@ class SignalhubSessionPeers extends EventEmitter {
     }
   }
 
+  notePeerSeen(remotePeerId) {
+    this.peerLastSeenAt.set(remotePeerId, Date.now())
+  }
+
+  pruneExpiredPeers() {
+    const now = Date.now()
+
+    this.peerLastSeenAt.forEach((lastSeenAt, remotePeerId) => {
+      if (now - lastSeenAt <= RELAY_PEER_TTL_MS) {
+        return
+      }
+
+      debugLog('signalhub-relay:peer:stale', {
+        sessionId: this.sessionId,
+        peerId: this.peerId,
+        remotePeerId,
+        ageMs: now - lastSeenAt
+      })
+      this.disconnectPeer(remotePeerId, 'stale')
+    })
+  }
+
   ensurePeer(remotePeerId) {
     const existingPeer = this.peers.get(remotePeerId)
 
@@ -179,6 +210,7 @@ class SignalhubSessionPeers extends EventEmitter {
 
     const peer = new SignalhubRelayConnection(this.hub, this.peerId, remotePeerId)
     this.peers.set(remotePeerId, peer)
+    this.notePeerSeen(remotePeerId)
     debugLog('signalhub-relay:peer:ensure', {
       sessionId: this.sessionId,
       peerId: this.peerId,
@@ -190,20 +222,23 @@ class SignalhubSessionPeers extends EventEmitter {
     return peer
   }
 
-  disconnectPeer(remotePeerId) {
+  disconnectPeer(remotePeerId, reason = 'leave') {
     const peer = this.peers.get(remotePeerId)
 
     if (!peer) {
+      this.peerLastSeenAt.delete(remotePeerId)
       return
     }
 
     peer.destroy()
     this.peers.delete(remotePeerId)
+    this.peerLastSeenAt.delete(remotePeerId)
     debugLog('signalhub-relay:peer:disconnect', {
       sessionId: this.sessionId,
       peerId: this.peerId,
       remotePeerId,
-      peerCount: this.peers.size
+      peerCount: this.peers.size,
+      reason
     })
     this.emit('disconnect', peer, remotePeerId)
   }
@@ -221,8 +256,14 @@ class SignalhubSessionPeers extends EventEmitter {
       this.presenceInterval = null
     }
 
+    if (this.pruneInterval) {
+      clearInterval(this.pruneInterval)
+      this.pruneInterval = null
+    }
+
     this.peers.forEach((peer) => peer.destroy())
     this.peers.clear()
+    this.peerLastSeenAt.clear()
     this.hub.close()
   }
 }

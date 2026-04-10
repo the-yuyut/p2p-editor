@@ -260,7 +260,7 @@ class Editor extends EventEmitter {
       color,
       selectionClassName
     )
-    marker.id = this.aceEditor.session.addDynamicMarker(marker, true)
+    this.aceEditor.session.addDynamicMarker(marker, true)
     this.remoteCursors.set(peerId, marker)
 
     return marker

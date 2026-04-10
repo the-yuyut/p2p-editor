@@ -33,13 +33,19 @@ class ReactiveSwarm extends EventEmitter {
     })
 
     this.session.on('session.peer_disconnected', (peer, peerId) => {
-      this.peers.remove(peerId, peer)
+      const removed = this.peers.remove(peerId, peer)
       debugLog('swarm:peer:disconnected', {
         sessionId: this.sessionId,
         localPeerId: this.peerId,
         remotePeerId: peerId,
-        peerCount: this.peers.length
+        peerCount: this.peers.length,
+        removed
       })
+
+      if (!removed) {
+        return
+      }
+
       this.emit('peer_disconnected', peer, peerId)
     })
 

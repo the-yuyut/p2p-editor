@@ -74,7 +74,14 @@ class P2PEditor {
       this.reactiveSwarm.on('peer_connected', (peer) => {
         this.store.dispatch(userConnected(peer.id))
         peer.subscribe((message) => {
-          if (!this.reactiveSwarm.peers.has(peer.id, peer.connection)) {
+          // Match by peer id only. The same remote peer can be registered by
+          // multiple transports (webrtc-swarm, signalhub relay, browser
+          // channel) under the same id; PeerSet keeps a single connection per
+          // id, so checking connection identity here wrongly drops live
+          // messages arriving over a superseded-but-still-open connection.
+          // Yjs updates are idempotent and cursor updates are safe to re-apply,
+          // so duplicate delivery across transports is harmless.
+          if (!this.reactiveSwarm.peers.has(peer.id)) {
             debugLog('peer:message:ignored-stale', {
               remotePeerId: peer.id,
               messageType: message.type

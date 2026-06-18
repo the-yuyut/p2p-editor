@@ -1,17 +1,19 @@
 import { EventEmitter } from 'events'
 import signalhub from 'signalhub'
 import debugLog from './debug-log'
+import { deriveRelayKey, deriveRelayTopic, encryptPayload, decryptPayload } from './relay-crypto'
 
 const ALL_CHANNEL = 'relay-all'
 const PRESENCE_INTERVAL_MS = 5000
 const RELAY_PEER_TTL_MS = PRESENCE_INTERVAL_MS * 3
 
 class SignalhubRelayConnection extends EventEmitter {
-  constructor(hub, localPeerId, remotePeerId) {
+  constructor(hub, localPeerId, remotePeerId, relayKey) {
     super()
     this.hub = hub
     this.localPeerId = localPeerId
     this.remotePeerId = remotePeerId
+    this.relayKey = relayKey
     this.destroyed = false
   }
 
@@ -24,7 +26,7 @@ class SignalhubRelayConnection extends EventEmitter {
       type: 'data',
       from: this.localPeerId,
       to: this.remotePeerId,
-      payload
+      payload: encryptPayload(this.relayKey, payload)
     }, (error) => {
       if (!error) {
         return
@@ -57,12 +59,15 @@ class SignalhubRelayConnection extends EventEmitter {
 }
 
 class SignalhubSessionPeers extends EventEmitter {
-  constructor(sessionId, peerId, hubUrl) {
+  constructor(sessionId, peerId, hubUrl, options = {}) {
     super()
     this.sessionId = sessionId
     this.peerId = peerId
     this.hubUrl = hubUrl
-    this.hub = signalhub(`${this.sessionId}-relay`, [
+    this.relayKey = deriveRelayKey(sessionId)
+    this.relayTopic = deriveRelayTopic(sessionId)
+    const createHub = options.createHub || ((appName, urls) => signalhub(appName, urls))
+    this.hub = createHub(this.relayTopic, [
       hubUrl
     ])
     this.peers = new Map()
@@ -162,7 +167,21 @@ class SignalhubSessionPeers extends EventEmitter {
     }
 
     if (message.type === 'data') {
-      this.ensurePeer(message.from).receive(message.payload)
+      let payload
+
+      try {
+        payload = decryptPayload(this.relayKey, message.payload)
+      } catch (error) {
+        debugLog('signalhub-relay:decrypt:error', {
+          sessionId: this.sessionId,
+          peerId: this.peerId,
+          from: message.from,
+          message: error.message
+        })
+        return
+      }
+
+      this.ensurePeer(message.from).receive(payload)
     }
   }
 
@@ -208,7 +227,7 @@ class SignalhubSessionPeers extends EventEmitter {
       return existingPeer
     }
 
-    const peer = new SignalhubRelayConnection(this.hub, this.peerId, remotePeerId)
+    const peer = new SignalhubRelayConnection(this.hub, this.peerId, remotePeerId, this.relayKey)
     this.peers.set(remotePeerId, peer)
     this.notePeerSeen(remotePeerId)
     debugLog('signalhub-relay:peer:ensure', {

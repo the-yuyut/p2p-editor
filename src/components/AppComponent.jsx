@@ -4,6 +4,7 @@ import { connect } from 'react-redux'
 import HomePageComponent from './HomePageComponent';
 import UserListComponent from './user-list/UserListComponent'
 import { setDisplayName, startSession } from '../actions'
+import { rememberDisplayName } from '../peer-identity'
 import MenuComponent from "./menu/MenuComponent";
 import MenuItemComponent from "./menu/MenuItemComponent";
 import StatusBarComponent from "./status-bar/StatusBarComponent";
@@ -52,6 +53,7 @@ class AppComponent extends Component {
   }
 
   startSession(displayName) {
+    rememberDisplayName(this.props.sessionId, displayName)
     this.props.onStartSession(this.props.userId, displayName)
   }
 

@@ -2,14 +2,14 @@ import { EventEmitter } from 'events'
 import PeerSet from "./peer-set";
 import Session from "./session";
 import Peer from "./peer";
-import { createPeerId } from './random-id'
+import { stablePeerId } from './peer-identity'
 import debugLog from './debug-log'
 
 class ReactiveSwarm extends EventEmitter {
   constructor(sessionId) {
     super()
     this.sessionId = sessionId
-    this.peerId = createPeerId()
+    this.peerId = stablePeerId(sessionId)
     this.session = null
     this.peers = new PeerSet()
 

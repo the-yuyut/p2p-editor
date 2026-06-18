@@ -7,7 +7,8 @@ import rootReducer from './reducers'
 import AppComponent from './components/AppComponent'
 import sessionIdFromUrl from './session-id-from-url'
 import Editor from './editor'
-import {initializeSession, selectEditorLanguage, updateAvailableSessions, userConnected, userDisconnected} from './actions'
+import {initializeSession, selectEditorLanguage, setDisplayName, startSession, updateAvailableSessions, userConnected, userDisconnected} from './actions'
+import { storedDisplayName } from './peer-identity'
 import notifyPeers from "./middlewares/notifyPeers";
 import syncSharedMetadata from './middlewares/syncSharedMetadata'
 import ReactiveSwarm from "./reactive-swarm";
@@ -147,6 +148,16 @@ class P2PEditor {
 
     this.store.dispatch(initializeSession(myKey, key, this.isFollower))
     this.store.dispatch(userConnected(myKey))
+
+    const rememberedDisplayName = storedDisplayName(key)
+
+    if (rememberedDisplayName) {
+      // A fresh webpage with a remembered name rejoins straight away as the
+      // same peer, skipping the home page name prompt.
+      debugLog('session:auto-rejoin', { sessionId: key, peerId: myKey, displayName: rememberedDisplayName })
+      this.store.dispatch(startSession())
+      this.store.dispatch(setDisplayName(myKey, rememberedDisplayName))
+    }
 
     if (this.store.getState().editorLanguageId !== this.sharedDocument.getLanguageId()) {
       this.store.dispatch(selectEditorLanguage(this.sharedDocument.getLanguageId()))

@@ -303,6 +303,22 @@
   z-index: 40;
 }
 
+.status-bar__rejoin {
+  margin-right: auto;
+  border: none;
+  color: #fff;
+  background: #151317;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 11px;
+  padding: 0 8px;
+  height: 100%;
+  cursor: pointer;
+}
+
+.status-bar__rejoin:hover {
+  background: #2a262e;
+}
+
 .language-selector {
   border: none;
   color: #fff;

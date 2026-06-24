@@ -252,4 +252,14 @@ class P2PEditor {
   }
 }
 
-new P2PEditor()
+const app = new P2PEditor()
+
+// Opt-in debug handle for performance harnesses (e.g. FES-TC05 UI non-blocking).
+// Lets tooling reach the live editor wrapper and shared document without a
+// second browser. Off by default; enable with:
+//   localStorage.setItem('p2pPerf', '1'); location.reload()
+if (typeof window !== 'undefined' &&
+    window.localStorage &&
+    window.localStorage.getItem('p2pPerf') === '1') {
+  window.__p2pEditor = app
+}

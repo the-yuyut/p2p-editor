@@ -1,48 +1,60 @@
 import { EventEmitter } from 'events'
-import ChangeLog from "./change-log";
-import hypercore from "hypercore";
-import ram from "random-access-memory";
 import PeerSet from "./peer-set";
 import Session from "./session";
 import Peer from "./peer";
+import { stablePeerId } from './peer-identity'
+import debugLog from './debug-log'
 
 class ReactiveSwarm extends EventEmitter {
   constructor(sessionId) {
     super()
-    this.changeLog = new ChangeLog(sessionId)
+    this.sessionId = sessionId
+    this.peerId = stablePeerId(sessionId)
     this.session = null
     this.peers = new PeerSet()
 
-    this.changeLog.on('change_log.loaded', (key) => {
-      this.myLog = hypercore(ram, {valueEncoding: 'json'})
+    debugLog('swarm:init', {
+      sessionId: this.sessionId,
+      peerId: this.peerId
+    })
 
-      this.myLog.on('ready', () => {
-        const myKey = this.myLog.key.toString('hex')
+    this.session = new Session(this.sessionId, this.peerId)
 
-        this.session = new Session(key, myKey)
-
-        this.session.on('session.new_peer_appeared', (peer, peerId) => {
-
-          let remoteLog = hypercore(ram, peerId, {valueEncoding: 'json'})
-          remoteLog.on('ready', () => {
-            let stream = this.changeLog.replicate(peer, {live: true, encrypt: false})
-            this.myLog.replicate({stream: stream, live: true, encrypt: false})
-            remoteLog.replicate({stream: stream, live: true, encrypt: false})
-            peer.pipe(stream).pipe(peer)
-
-            const user = new Peer(peerId, remoteLog)
-            this.peers.add(user)
-            this.emit('peer_connected', user)
-          })
-        })
-
-        this.session.on('session.peer_disconnected', (peer, peerId) => {
-          this.peers.remove(peerId)
-          this.emit('peer_disconnected', peer, peerId)
-        })
-
-        this.emit('ready', key, myKey)
+    this.session.on('session.new_peer_appeared', (peer, peerId) => {
+      const user = new Peer(peerId, peer)
+      this.peers.add(user)
+      debugLog('swarm:peer:connected', {
+        sessionId: this.sessionId,
+        localPeerId: this.peerId,
+        remotePeerId: peerId,
+        peerCount: this.peers.length
       })
+      this.emit('peer_connected', user)
+    })
+
+    this.session.on('session.peer_disconnected', (peer, peerId) => {
+      const removed = this.peers.remove(peerId, peer)
+      debugLog('swarm:peer:disconnected', {
+        sessionId: this.sessionId,
+        localPeerId: this.peerId,
+        remotePeerId: peerId,
+        peerCount: this.peers.length,
+        removed
+      })
+
+      if (!removed) {
+        return
+      }
+
+      this.emit('peer_disconnected', peer, peerId)
+    })
+
+    this.session.on('session.ready', () => {
+      debugLog('swarm:ready', {
+        sessionId: this.sessionId,
+        peerId: this.peerId
+      })
+      this.emit('ready', this.sessionId, this.peerId)
     })
   }
 }

@@ -4,6 +4,7 @@ import { connect } from 'react-redux'
 import HomePageComponent from './HomePageComponent';
 import UserListComponent from './user-list/UserListComponent'
 import { setDisplayName, startSession } from '../actions'
+import { rememberDisplayName } from '../peer-identity'
 import MenuComponent from "./menu/MenuComponent";
 import MenuItemComponent from "./menu/MenuItemComponent";
 import StatusBarComponent from "./status-bar/StatusBarComponent";
@@ -20,13 +21,14 @@ class AppComponent extends Component {
   }
 
   render() {
-    const {sessionId, isFollower, isSessionStarted} = this.props
+    const {availableSessions, sessionId, isFollower, isSessionStarted} = this.props
     const {userPanelActive} = this.state
 
     return (
       <div>
         {!isSessionStarted &&
         <HomePageComponent
+          availableSessions={availableSessions}
           userId={this.props.userId}
           sessionId={sessionId}
           isFollower={isFollower}
@@ -41,6 +43,7 @@ class AppComponent extends Component {
         </MenuComponent>
         <UserListComponent
           users={this.props.users}
+          currentUserId={this.props.userId}
           active={userPanelActive}
           onCloseClicked={() => {this.closeUserPanel()}}
         />
@@ -50,6 +53,7 @@ class AppComponent extends Component {
   }
 
   startSession(displayName) {
+    rememberDisplayName(this.props.sessionId, displayName)
     this.props.onStartSession(this.props.userId, displayName)
   }
 
@@ -69,6 +73,10 @@ class AppComponent extends Component {
 }
 
 AppComponent.propTypes = {
+  availableSessions: PropTypes.arrayOf(PropTypes.shape({
+    displayName: PropTypes.string,
+    sessionId: PropTypes.string
+  })),
   userId: PropTypes.string,
   users: PropTypes.arrayOf(PropTypes.shape({
     id: PropTypes.string,
@@ -82,6 +90,7 @@ AppComponent.propTypes = {
 
 const mapStateToProps = (state) => {
   return {
+    availableSessions: state.availableSessions,
     userId: state.userId,
     sessionId: state.sessionId,
     isSessionStarted: state.isSessionStarted,

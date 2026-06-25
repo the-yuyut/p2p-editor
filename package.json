@@ -18,7 +18,9 @@
     "build": "webpack",
     "watch": "webpack --watch",
     "lint": "eslint src",
-    "test": "jest"
+    "test": "jest",
+    "perf:festc05": "node tests/perf/fes-tc05-runner.cjs",
+    "perf:sce02": "node tests/perf/sce-tc02-runner.cjs"
   },
   "bugs": {
     "url": "https://github.com/CodelyTV/p2p-editor/issues"
@@ -31,6 +33,7 @@
     "babel-eslint": "^10.0.1",
     "babel-jest": "^24.9.0",
     "babel-loader": "^8.0.5",
+    "chrome-remote-interface": "^0.33.3",
     "copy-webpack-plugin": "^4.6.0",
     "css-loader": "^3.0.0",
     "eslint": "^5.15.3",
@@ -57,6 +60,8 @@
     "redux-devtools-extension": "^2.13.8",
     "signalhub": "^4.9.0",
     "webpack-dev-server": "^3.1.14",
-    "webrtc-swarm": "^2.9.0"
+    "webrtc-swarm": "^2.9.0",
+    "y-indexeddb": "^9.0.12",
+    "yjs": "^13.6.30"
   }
 }

@@ -18,7 +18,11 @@ class LanguageSelectorComponent extends Component {
   render() {
     return (
       this.props.enabled ?
-        <select className="language-selector" onChange={(e) => {this.selectLanguage(e.target.value)}}>
+        <select
+          className="language-selector"
+          value={this.props.selectedLanguageId}
+          onChange={(e) => {this.selectLanguage(e.target.value)}}
+        >
           {this.state.languages.map(({id, name}) => <option key={id} value={id}>{name}</option>)}
         </select> :
         <div className="selected-language">{this.selectedLanguageName()}</div>
@@ -54,7 +58,7 @@ LanguageSelectorComponent.propTypes = {
 const mapStateToProps = (state) => {
   return {
     selectedLanguageId: state.editorLanguageId,
-    enabled: !state.isFollower
+    enabled: true
   }
 }
 

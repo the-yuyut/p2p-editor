@@ -3,11 +3,12 @@ export default (state = {}, action) => {
     case 'INITIALIZE_SESSION':
       return {
         ...state,
+        availableSessions: [],
         userId: action.userId,
         sessionId: action.sessionId,
         isSessionStarted: false,
         isFollower: action.isFollower,
-        editorLanguageId: 'javascript'
+        editorLanguageId: 'markdown'
       }
 
     case 'START_SESSION':
@@ -18,6 +19,10 @@ export default (state = {}, action) => {
 
 
     case 'USER_CONNECTED':
+      if (state.users.some(user => user.id === action.userId)) {
+        return state
+      }
+
       return { ...state,
         users: [
           ...state.users,
@@ -48,6 +53,12 @@ export default (state = {}, action) => {
       return {
         ...state,
         editorLanguageId: action.languageId
+      }
+
+    case 'UPDATE_AVAILABLE_SESSIONS':
+      return {
+        ...state,
+        availableSessions: action.sessions
       }
 
     default:

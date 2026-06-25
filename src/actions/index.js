@@ -41,3 +41,10 @@ export function selectEditorLanguage(languageId) {
     languageId
   }
 }
+
+export function updateAvailableSessions(sessions) {
+  return {
+    type: 'UPDATE_AVAILABLE_SESSIONS',
+    sessions
+  }
+}

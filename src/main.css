@@ -16,6 +16,33 @@
     left: 0;
 }
 
+.remote-cursor {
+  position: absolute;
+  width: 2px;
+  z-index: 6;
+}
+
+.ace_marker-layer .remote-selection {
+  z-index: 5;
+}
+
+.remote-cursor::before {
+  content: var(--remote-cursor-label, "Anonymous");
+  position: absolute;
+  top: -24px;
+  left: 0;
+  border-radius: 3px;
+  color: #111;
+  background: inherit;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 4px 6px;
+  box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.2);
+  white-space: nowrap;
+}
+
 .page {
     position: fixed;
     top: 0;
@@ -47,6 +74,55 @@
   flex-direction: column;
   font-family: 'Roboto Mono', monospace;
   padding: 15px
+}
+
+.available-sessions {
+  font-family: 'Roboto Mono', monospace;
+  margin-top: 30px;
+  max-width: 720px;
+  padding: 0 15px 30px;
+  text-align: left;
+  width: 100%;
+}
+
+.available-sessions__title {
+  font-size: 18px;
+  margin: 0 0 15px;
+}
+
+.available-sessions__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.available-sessions__item + .available-sessions__item {
+  margin-top: 10px;
+}
+
+.available-sessions__link {
+  border: 1px solid #444;
+  color: #fff;
+  display: block;
+  padding: 12px 14px;
+  text-decoration: none;
+}
+
+.available-sessions__link:hover {
+  border-color: #ff005c;
+}
+
+.available-sessions__name {
+  display: block;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+.available-sessions__id {
+  color: #aaa;
+  display: block;
+  font-size: 12px;
+  word-break: break-all;
 }
 
 .join-session__description {
@@ -145,6 +221,42 @@
 }
 
 .user-list-item {
+  align-items: center;
+  border-bottom: 1px solid hsla(75, 9%, 40%, 1);
+  display: flex;
+  gap: 10px;
+  list-style: none;
+  padding: 12px 10px;
+}
+
+.user-list-item__color {
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 50%;
+  display: inline-block;
+  flex: 0 0 auto;
+  height: 12px;
+  width: 12px;
+}
+
+.user-list-item__details {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.user-list-item__name {
+  color: hsla(70, 3%, 88%, 1);
+  word-break: break-word;
+}
+
+.user-list-item__meta {
+  color: hsla(70, 3%, 65%, 1);
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.user-list-item {
     list-style: none;
     padding: 4px 10px;
 }
@@ -189,6 +301,22 @@
   right: 0;
   height: 20px;
   z-index: 40;
+}
+
+.status-bar__rejoin {
+  margin-right: auto;
+  border: none;
+  color: #fff;
+  background: #151317;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 11px;
+  padding: 0 8px;
+  height: 100%;
+  cursor: pointer;
+}
+
+.status-bar__rejoin:hover {
+  background: #2a262e;
 }
 
 .language-selector {
